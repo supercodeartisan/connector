@@ -1,0 +1,32 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+
+build:
+  stage: build
+  only:
+    - main
+
+  script:
+    - cp .env.staging .env
+    - echo "$CI_REGISTRY_PASSWORD" | docker login $CI_REGISTRY -u $CI_REGISTRY_USER --password-stdin
+    - echo "Building docker image - ${IMAGE}" && docker build --pull -t $IMAGE .
+    - echo "Pushing docker image - ${IMAGE}" && docker push $IMAGE
+  
+  tags:
+    - gnarly
+
+deploy:
+  stage: deploy
+  only:
+    - main
+  script:
+    - echo "Verifying connectivity to kubernetes cluster" && kubectl version
+    - echo "Modifying kubernetes deployment manifest to use following image - ${IMAGE}" && sed -i "s@IMAGE@${IMAGE}@g" .k8s/staging.yaml
+    - echo "Applying kubernetes manifests" && kubectl apply -f .k8s/staging.yaml
+  
+  tags:
+    - gnarly

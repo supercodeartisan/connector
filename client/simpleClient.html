@@ -1,0 +1,130 @@
+<script src="socket.io.min.js" ></script>
+<script>
+    //Implement authentication, sending username only for testing
+    let socket = undefined;
+
+    function login(){
+        const userName = document.getElementById("user").value;
+        const password = document.getElementById("pass").value;
+        socket = io("http://nftconnector.pokermoogley.com:3010/", {
+            auth: {
+                userName: userName,
+                password: password
+            }, withCredential: true
+        });
+        
+        socket.on('connect_error', (error) => {
+            alert(error);
+            console.log(error);
+        });
+
+        socket.on('tournamentLobbyEvent', message =>{
+            document.getElementById("updates").value += '\n' + JSON.stringify(message,null,2);
+        });
+        
+        socket.on(`TournamentUpdated`, data => {
+            console.log(data);
+        });
+        
+        socket.on(`TournamentList`, data => {
+            console.log(data);
+        });
+    }
+
+    function register(){
+        const tournamentId = document.getElementById("tournamentId").value;
+        socket.emit("tournamentLobbyEvent", {eventName: 'Register', data: {tournamentId: tournamentId}}, (response) => {
+            console.log(response); // ok
+            document.getElementById("tournamentRegisterResponse").value = JSON.stringify(response,null,2);
+        });
+    }
+
+    function lateRegister(){
+        const tournamentId = document.getElementById("tournamentId").value;
+        socket.emit("tournamentLobbyEvent", {eventName: 'LateRegister', data: {tournamentId:tournamentId}}, (response) => {
+            console.log(response); // ok
+            document.getElementById("tournamentRegisterResponse").value = JSON.stringify(response,null,2);
+        });
+    }
+
+    function reEntry(){
+        const tournamentId = document.getElementById("tournamentId").value;
+        socket.emit("tournamentLobbyEvent", {eventName: 'ReEntry', data: {tournamentId:tournamentId}}, (response) => {
+            console.log(response); // ok
+            document.getElementById("tournamentRegisterResponse").value = JSON.stringify(response,null,2);
+        });
+    }
+
+    function deregister(){
+        const tournamentId = document.getElementById("tournamentId").value;
+        socket.emit("tournamentLobbyEvent", {eventName: 'Deregister', data: {tournamentId:tournamentId}}, (response) => {
+            console.log(response); // ok
+            document.getElementById("tournamentRegisterResponse").value = JSON.stringify(response,null,2);
+        });
+    }
+
+    function update(){
+        if (!socket){
+            alert("Not logged");
+            return;
+        }
+        socket.on('service', (arg) => {
+            // TODO assert actual JSON
+            console.log('121')
+            console.log(arg)
+        });
+        socket.on("service", function(data) {
+            console.log(data);
+        });
+        socket.onAny((event, ...args) => {
+            //console.log(event, args);
+        });
+        socket.emit("tournamentListEvent", {eventName: 'GetAllTournaments', data: {}}, (response) => {
+            console.log(response); // ok
+            document.getElementById("tournamentList").value = JSON.stringify(response,null,2);
+        });
+        socket.emit("tournamentLobbyEvent", {eventName: 'GetTournamentData', data: {tournamentId:'60c35e0b5080e624e54fdae0'}}, (response) => {
+            console.log(response); // ok
+            document.getElementById("tournamentDetail").value = JSON.stringify(response,null,2);
+        });
+        socket.emit("tournamentLobbyEvent", {eventName: 'GetUserProfile', data: {tournamentId:'60c35e0b5080e624e54fdae0'}}, (response) => {
+            console.log(response); // ok
+            document.getElementById("userProfile").value = JSON.stringify(response,null,2);
+        });
+    }
+    
+</script>
+<body>
+    <div>
+        User<input id="user" value="Joy12" />
+        <br/>
+        Password<input id="pass" value="555555" />
+        <br/>
+        Tournament ID<input id="tournamentId" value="60c35e0b5080e624e54fdae0" />
+        <br/>
+        <button onclick="login()">Login</button>
+        <br/>
+        <button onclick="update()">Update</button>
+        <br/>
+        <button onclick="register()">Register</button>
+        <button onclick="lateRegister()">Late Register</button>
+        <button onclick="reEntry()">ReEntry</button>
+        <button onclick="deregister()">Deregister</button>
+        <br/>
+        <span>updates</span>
+        <textarea style="width: 100%" rows="8" id="updates"></textarea>
+        <br/>
+        <span>tournamentRegisterResponse</span>
+        <textarea style="width: 100%" rows="8" id="tournamentRegisterResponse"></textarea>
+        <br/>
+        <span>tournamentList</span>
+        <textarea style="width: 100%" rows="8" id="tournamentList"></textarea>
+        <br/>
+        <span>tournamentDetail</span>
+        <textarea style="width: 100%" rows="8" id="tournamentDetail"></textarea>
+        <br/>
+        <span>userProfile</span>
+        <textarea style="width: 100%" rows="8" id="userProfile"></textarea>
+
+    </div>
+</body>
